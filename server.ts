@@ -131,7 +131,29 @@ async function startServer() {
     
     try {
       const today = new Date().toISOString().split('T')[0];
-      const records = await Attendance.find({ date: today }).populate('workerId', 'name workerId');
+      const workers = await User.find({ role: 'Worker' });
+      const attendances = await Attendance.find({ date: today });
+      
+      const records = workers.map(worker => {
+        const record = attendances.find(a => a.workerId.toString() === worker._id.toString());
+        if (record) {
+          return {
+            _id: record._id,
+            workerId: { name: worker.name, workerId: worker.workerId },
+            timeIn: record.timeIn,
+            timeOut: record.timeOut,
+            status: record.status
+          };
+        }
+        return {
+          _id: worker._id,
+          workerId: { name: worker.name, workerId: worker.workerId },
+          timeIn: null,
+          timeOut: null,
+          status: 'Absent'
+        };
+      });
+      
       res.json(records);
     } catch (error) {
       res.status(500).json({ error: 'Server error' });
